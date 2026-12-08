@@ -200,6 +200,7 @@
   .askbox .row{display:flex;gap:6px;align-items:center}
   .askbox button{border:0;border-radius:10px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;background:linear-gradient(160deg,#60a5fa,#2563eb);color:#04121f}
   .askbox button[disabled]{opacity:.55;cursor:default}
+  .askbox .tbtn{background:#0b1620;color:#c2d3e3;border:1px solid var(--line);font-weight:600}
   .task .foot-row{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
   .task .foot-row .tbtn{font-size:10.5px;padding:3px 9px}
   .task .ans{margin-top:7px;padding:7px 9px;border-radius:9px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.22);font-size:12px;color:#dbeafe;line-height:1.6;word-break:break-word}
@@ -220,8 +221,8 @@
     .stage-scroll{border-radius:16px}
     .tag{font-size:8.5px;padding:1px 5px;gap:0;flex-direction:column;line-height:1.4;align-items:center}
     .tag .st{display:none}
-    .tag.wait,.tag.work,.tag.done{box-shadow:0 2px 10px rgba(0,0,0,.45)}
-    .tag.wait .st,.tag.work .st,.tag.done .st{display:block;font-size:7.5px;margin-top:-1px;opacity:.95}
+    .tag.wait,.tag.work,.tag.done,.tag.ask{box-shadow:0 2px 10px rgba(0,0,0,.45)}
+    .tag.wait .st,.tag.work .st,.tag.done .st,.tag.ask .st{display:block;font-size:7.5px;margin-top:-1px;opacity:.95}
     .card{padding:12px;border-radius:14px}
     .chips{gap:7px}
     .chip{padding:9px 13px;font-size:13.5px}
@@ -1525,6 +1526,7 @@
       const prev = a.realTask;
       if(working){
         if(!prev || prev.id !== working.id) startRealWork(a, working);
+        else if(a.state !== 'working' && a.state !== 'toDesk') startRealWork(a, working);
       } else {
         if(prev){
           const becameDone = mine.some(t => t.id === prev.id && t.status === 'done');
@@ -1789,7 +1791,6 @@
   renderChips(); renderRoster(); renderBoard();
   syncTasks();
   setInterval(syncTasks, 20000);
-  setTimeout(() => { goWander(agents[2]); }, 700);
   requestAnimationFrame(frame);
 })();
 </script>
