@@ -974,8 +974,7 @@
   }
 
   function readTasks(){
-    const sep = DATA.readUrl.indexOf('?') >= 0 ? '&' : '?';
-    return fetch(DATA.readUrl + sep + 't=' + Date.now(), {cache:'no-store', headers: DATA.readHeaders})
+    return fetch(DATA.readUrl, {cache:'no-store', headers: DATA.readHeaders})
       .then(r => { if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(data => {
         const raw = Array.isArray(data) ? data
