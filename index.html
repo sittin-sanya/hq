@@ -197,7 +197,7 @@
         <div class="chips" id="agentChips"></div>
         <textarea id="taskText" rows="2" placeholder="اكتب التاسك... مثلاً: راجع أوردرات النهاردة"></textarea>
         <button class="send" id="assignBtn">اديله التاسك</button>
-        <p class="hint">اكتب التاسك واختار مين يشتغله. الصفحة لسه مش متوصلة بمخزن حقيقي، فالتاسك دلوقتي بيشتغل كعرض على الصفحة بس.</p>
+        <p class="hint">التاسك بيتحفظ في المخزن الحقيقي، واللوحة والموظف بيتحركوا على حالته.</p>
         <div class="chips" id="samples" style="margin:9px 0 0"></div>
       </div>
 
@@ -817,56 +817,32 @@
 
   const boardSrc = document.getElementById('boardSrc');
 
-  function renderDemoBoard(){
-    const all = [];
-    agents.forEach(a => a.queue.forEach(t => all.push({t, a})));
-    all.sort((p,q) => q.t.createdAt - p.t.createdAt);
-    if(!all.length){
-      boardEl.innerHTML = '<li class="empty">مفيش تاسكات لسه. ابدأ بواحد.</li>';
+  function renderBoard(){
+    if(!realTasks.length){
+      boardSrc.textContent = lastSync ? ('لايف · ' + fmtTime(lastSync)) : 'مش متوصل';
+      boardSrc.classList.toggle('live', !!lastSync);
+      boardEl.innerHTML = '<li class="empty">' +
+        (lastSync ? 'مفيش تاسكات لسه. اكتب واحد من فوق.' : 'مش قادر أوصل للمخزن — بحاول تاني.') +
+        '</li>';
       return;
     }
+    boardSrc.textContent = lastSync ? ('لايف · ' + fmtTime(lastSync)) : 'لايف';
+    boardSrc.classList.add('live');
     boardEl.innerHTML = '';
-    all.forEach(({t,a}) => {
+    realTasks.forEach(t => {
+      const a = findAgent(t.employee);
       const li = document.createElement('li');
       li.className = 'task';
-      const badgeTxt = {queued:'في الطابور', walking:'في الطريق', working:'شغال', done:'خلص'}[t.status] || t.status;
+      const badge = {waiting:'في الانتظار', busy:'شغال', done:'خلص'}[t.status] || 'في الانتظار';
+      const badgeCls = t.status === 'waiting' ? 'queued' : (t.status === 'busy' ? 'working' : 'done');
       li.innerHTML =
-        '<div class="tt"><b style="color:' + a.color + '">' + a.name + '</b>' +
-        '<span class="badge ' + t.status + '">' + badgeTxt + '</span></div>' +
+        '<div class="tt"><b style="color:' + (a ? a.color : '#8ba1b7') + '">' + escapeHtml(t.employee || '—') +
+          (t.role ? ' <span class="role">' + escapeHtml(t.role) + '</span>' : '') + '</b>' +
+        '<span class="badge ' + badgeCls + '">' + badge + '</span></div>' +
         '<p>' + escapeHtml(t.text) + '</p>' +
-        (t.status === 'working' ? '<div class="bar"><i data-task="' + t.id + '" style="width:' + Math.round(a.progress) + '%"></i></div>' : '');
+        (t.result ? '<div class="res"><b>النتيجة:</b> ' + escapeHtml(t.result) + '</div>' : '');
       boardEl.appendChild(li);
     });
-  }
-
-  function renderBoard(){
-    if(realMode){
-      boardSrc.textContent = lastSync ? ('لايف · ' + fmtTime(lastSync)) : 'لايف';
-      boardSrc.classList.add('live');
-      if(!realTasks.length){
-        boardEl.innerHTML = '<li class="empty">مفيش تاسكات لسه. ابدأ بواحد.</li>';
-        return;
-      }
-      boardEl.innerHTML = '';
-      realTasks.forEach(t => {
-        const a = findAgent(t.employee);
-        const li = document.createElement('li');
-        li.className = 'task';
-        const badge = {waiting:'في الانتظار', busy:'شغال', done:'خلص'}[t.status] || 'في الانتظار';
-        const badgeCls = t.status === 'waiting' ? 'queued' : (t.status === 'busy' ? 'working' : 'done');
-        li.innerHTML =
-          '<div class="tt"><b style="color:' + (a ? a.color : '#8ba1b7') + '">' + escapeHtml(t.employee || '—') +
-            (t.role ? ' <span class="role">' + escapeHtml(t.role) + '</span>' : '') + '</b>' +
-          '<span class="badge ' + badgeCls + '">' + badge + '</span></div>' +
-          '<p>' + escapeHtml(t.text) + '</p>' +
-          (t.result ? '<div class="res"><b>النتيجة:</b> ' + escapeHtml(t.result) + '</div>' : '');
-        boardEl.appendChild(li);
-      });
-      return;
-    }
-    boardSrc.textContent = 'عرض تجريبي';
-    boardSrc.classList.remove('live');
-    renderDemoBoard();
   }
 
   function updateProgressBars(){
@@ -892,12 +868,16 @@
   const DATA = {
     // Read: a static tasks.json today, a Supabase REST URL later, e.g.
     //   https://<project>.supabase.co/rest/v1/tasks?select=*&order=created_at.desc
-    readUrl: 'tasks.json',
-    readHeaders: {},
+    readUrl: 'https://kqshbvxplqbmreijahfs.supabase.co/rest/v1/tasks?select=*&order=created_at.desc',
+    readHeaders: {'apikey': 'sb_publishable_CNSIblTiVuB55N9RRedVWg_Vhnycu7a'},
     // Write: null = no backend yet (the page falls back to the local demo).
     //   https://<project>.supabase.co/rest/v1/tasks   (POST)
-    writeUrl: null,
-    writeHeaders: {},
+    writeUrl: 'https://kqshbvxplqbmreijahfs.supabase.co/rest/v1/tasks',
+    writeHeaders: {
+      'apikey': 'sb_publishable_CNSIblTiVuB55N9RRedVWg_Vhnycu7a',
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    },
     pollMs: 20000,
     listKey: 'tasks',
     fields: {
@@ -1026,30 +1006,26 @@
   }
 
   /* ---------- assigning ---------- */
-  let taskSeq = 0;
-  function assignDemo(text, idx){
-    const a = agents[idx];
-    const t = {id: ++taskSeq, text: text, status: 'queued', createdAt: performance.now(), dur: 12};
-    a.queue.push(t);
-    if(a.state === 'idle' || a.state === 'walk'){
-      a.path = []; a.onArrive = null; a.state = 'idle'; a.wait = 0;
-    }
-    renderBoard();
-    toast('التاسك اتبعت لـ ' + a.name + ' — شوفه بيمشي لمكتبه');
-  }
-
   const input = document.getElementById('taskText');
   document.getElementById('assignBtn').onclick = () => {
     const text = input.value.trim();
     if(!text){ input.focus(); toast('اكتب التاسك الأول'); return; }
     const agent = agents[selected];
+    const btn = document.getElementById('assignBtn');
+    btn.disabled = true;
     createTask(text, agent).then(res => {
-      if(res.ok){ toast('التاسك اتحفظ لـ ' + agent.name + ' — هيتنفذ وهيتحدّث هنا'); syncTasks(); }
-      else if(res.local){ assignDemo(text, selected); }
-      else { toast('مقدرتش أبعت التاسك — جرّب تاني'); }
+      btn.disabled = false;
+      if(res.ok){
+        input.value = '';
+        input.blur();
+        toast('التاسك اتحفظ لـ ' + agent.name);
+        syncTasks();
+      } else if(res.local){
+        toast('الصفحة مش متوصلة بمخزن — مفيش حاجة اتحفظت');
+      } else {
+        toast('مقدرتش أحفظ التاسك — جرّب تاني');
+      }
     });
-    input.value = '';
-    input.blur();
   };
 
   input.addEventListener('keydown', e => {
