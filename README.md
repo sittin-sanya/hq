@@ -2,43 +2,31 @@
 
 صفحة المقر الافتراضي لفريق الـ AI agents: https://sittin-sanya.github.io/hq/
 
-## الملفات
 - `index.html` — الصفحة كلها (مشهد متحرك + لوحة تاسكات). ملف واحد، مفيش بيلد.
-- `tasks.json` — التاسكات اللي اللوحة بتقراها.
+- `tasks.json` و `tasks.sample.json` — بقوا أمثلة قديمة بس. الصفحة دلوقتي بتقرا من Supabase.
 
-## شكل التاسك
-```json
-{
-  "updated": "2026-12-08T17:56:00+02:00",
-  "tasks": [
-    {
-      "id": "1",
-      "employee": "سلمى",
-      "role": "الأوردرات",
-      "task": "راجع أوردرات النهاردة",
-      "status": "busy",
-      "result": "",
-      "created_at": "2026-12-08T17:50:00+02:00",
-      "updated_at": "2026-12-08T17:55:00+02:00"
-    }
-  ]
-}
-```
-
-- `status`: `waiting` (في الانتظار) أو `busy` (شغال) أو `done` (خلص).
-- `result`: بتظهر لما التاسك يخلص. سيبها فاضية لو مفيش نتيجة — الصفحة مش بتخترع نتائج.
-- الأسماء: رامي (المتجر)، سلمى (الأوردرات)، يوسف (المحتوى)، لينا (التصميم)، عمر (البحث)، هدى (الفلوس).
-- الصفحة بتقرا كل ٢٠ ثانية، فالتحديث بيظهر من غير ريفريش.
-- لو الملف فاضي أو مش موجود، الصفحة بترجع للعرض التجريبي المتحرك.
-
-## تغيير مصدر البيانات
+## البيانات
 كل حاجة في كائن `DATA` أول السكريبت في `index.html`:
-- `DATA.readUrl` — مسار القراءة (دلوقتي `tasks.json`). يتحول لـ Supabase REST مثلاً:
-  `https://<project>.supabase.co/rest/v1/tasks?select=*&order=created_at.desc`
-- `DATA.readHeaders` — هيدرز القراءة (مفتاح Supabase لاحقاً).
-- `DATA.writeUrl` — مسار الكتابة. دلوقتي `null` (يعني مفيش حفظ حقيقي). لما يتحط، الزرار بيبعت POST بالتاسك.
-- `DATA.writeHeaders` — هيدرز الكتابة (`apikey`, `Authorization`, `Prefer: return=minimal`).
-- `DATA.fields` — أسماء الأعمدة. لو الأعمدة في Supabase مختلفة، تتغير هنا بس.
-- `DATA.status` — القيم المقبولة لكل حالة.
 
-للتجربة: `https://sittin-sanya.github.io/hq/?src=<encoded-url>` بيقرا من مصدر تاني لمرة واحدة.
+- `DATA.readUrl` — `https://kqshbvxplqbmreijahfs.supabase.co/rest/v1/tasks?select=*&order=created_at.desc`
+- `DATA.readHeaders` — `{ apikey: <publishable key> }`
+- `DATA.writeUrl` — نفس الجدول، بيتبعت عليه POST
+- `DATA.writeHeaders` — `apikey` + `Content-Type: application/json` + `Prefer: return=representation`
+- `DATA.pollMs` — كل قد إيه الصفحة بتقرا الجدول (٢٠ ثانية). بعد أي إضافة ناجحة بتقرا فوراً.
+- `DATA.fields` — أسماء الأعمدة في الجدول.
+
+## الجدول `tasks`
+| عمود | معنى |
+| --- | --- |
+| `id` | رقم التاسك |
+| `employee` | اسم الموظف (رامي، سلمى، يوسف، لينا، عمر، هدى) |
+| `role` | شغله (اختياري) |
+| `task` | نص التاسك |
+| `status` | `waiting` (في الانتظار) أو `busy` (شغال) أو `done` (خلص) |
+| `result` | النتيجة، بتظهر لما التاسك يخلص. فاضية = مفيش نتيجة، والصفحة مش بتخترع حاجة |
+| `created_at` / `updated_at` | توقيتات |
+
+## ملاحظات
+- الصفحة مش بتضيف صفوف وهمية. لو الجدول فاضي بتقول إنه فاضي.
+- `?src=<url>` بتخلي الصفحة تقرا من مصدر تاني لمرة واحدة (للاختبار بس، مش الافتراضي).
+- لو الـ fetch فشل، اللوحة بتقول "مش قادر أوصل للمخزن" وبتحاول تاني كل ٢٠ ثانية.
