@@ -118,7 +118,7 @@
   .agent-row .stat.done{color:#a7f3d0;border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
 
   .task{border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;background:#0b1620}
-  .task .tt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+  .task .tt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;flex-wrap:wrap}
   .task .tt b{font-size:12.5px;font-weight:600}
   .task p{margin:0;font-size:12.5px;color:#c8d7e6;line-height:1.55;word-break:break-word}
   .badge{font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
@@ -177,6 +177,37 @@
   .sheet .task{margin-bottom:8px}
   @media (min-width:720px){ .sheet-wrap{align-items:center;padding:20px} .sheet{border-radius:20px} }
 
+  /* ---- v3: controls, priority, questions, replies ---- */
+  .ctrls{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+  .ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ctrl-l{font-size:11px;color:var(--muted);min-width:58px}
+  .seg{display:inline-flex;background:#0a141c;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+  .segb{border:0;background:transparent;color:#a9bdcd;font-family:inherit;font-size:11.5px;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+  .segb.on{background:rgba(45,212,191,.16);color:#e8fffb}
+  .segb.on.hot{background:rgba(248,113,113,.2);color:#ffe4e4}
+  input.due{flex:1;min-width:0;background:#0a141c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-family:inherit;font-size:12px;outline:none;color-scheme:dark}
+  input.due:focus{border-color:rgba(45,212,191,.55)}
+  .quickdue{display:flex;gap:6px;flex-wrap:wrap;margin:0}
+  .due-line{font-size:10.5px;color:#8aa7bd;margin-top:5px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .due-line.late{color:#fca5a5}
+  .prio{font-size:10px;padding:1px 7px;border-radius:999px;white-space:nowrap;color:#ffd9d9;border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.13)}
+  .task.urgent{border-color:rgba(248,113,113,.45);background:linear-gradient(180deg,rgba(248,113,113,.07),#0b1620)}
+  .task.q{border-color:rgba(96,165,250,.5);background:linear-gradient(180deg,rgba(96,165,250,.1),#0b1620)}
+  .task.q .tt b{color:#bfdbfe}
+  .badge.question{color:#bfdbfe;border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.12)}
+  .askbox{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .askbox textarea{background:#0a141c;border:1px solid rgba(96,165,250,.35);font-size:12.5px}
+  .askbox .row{display:flex;gap:6px;align-items:center}
+  .askbox button{border:0;border-radius:10px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;background:linear-gradient(160deg,#60a5fa,#2563eb);color:#04121f}
+  .askbox button[disabled]{opacity:.55;cursor:default}
+  .task .foot-row{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .task .foot-row .tbtn{font-size:10.5px;padding:3px 9px}
+  .task .ans{margin-top:7px;padding:7px 9px;border-radius:9px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.22);font-size:12px;color:#dbeafe;line-height:1.6;word-break:break-word}
+  .task .ans b{color:#93c5fd;font-weight:600}
+  .stats.four{grid-template-columns:1fr 1fr;gap:7px;margin-bottom:0}
+  .tag.ask{border-color:rgba(96,165,250,.5);box-shadow:0 0 0 3px rgba(96,165,250,.12)}
+  .agent-row .stat.ask{color:#bfdbfe;border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.1)}
+
   /* ---- phone ---- */
   @media (max-width:719px){
     .app{padding:12px 10px 26px}
@@ -205,6 +236,13 @@
     .tbtn{font-size:11px;padding:4px 9px}
     .sheet{padding:13px 12px 18px;max-height:92vh}
     .stat-box b{font-size:14px}
+    .ctrl-l{font-size:11.5px;min-width:0;width:100%}
+    .seg{flex:1;justify-content:space-between}
+    .segb{font-size:12.5px;padding:7px 10px;flex:1;text-align:center}
+    input.due{font-size:14px;padding:9px 10px}
+    .askbox textarea{font-size:15px}
+    .askbox button{font-size:13.5px;padding:10px 14px}
+    .task .foot-row .tbtn{font-size:11.5px;padding:5px 11px}
   }
 </style>
 </head>
@@ -239,6 +277,29 @@
         <label class="lbl">تاسك جديد · اختار مين يشتغله</label>
         <div class="chips" id="agentChips"></div>
         <textarea id="taskText" rows="2" placeholder="اكتب التاسك... مثلاً: راجع أوردرات النهاردة"></textarea>
+        <div class="ctrls">
+          <div class="ctrl">
+            <span class="ctrl-l">الأولوية</span>
+            <div class="seg" id="prioSeg">
+              <button class="segb on" type="button" data-v="normal">عادي</button>
+              <button class="segb" type="button" data-v="urgent">مستعجل</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <span class="ctrl-l">التكرار</span>
+            <div class="seg" id="recSeg">
+              <button class="segb on" type="button" data-v="">مرة واحدة</button>
+              <button class="segb" type="button" data-v="daily">كل يوم</button>
+              <button class="segb" type="button" data-v="weekly">كل أسبوع</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <span class="ctrl-l">يبدأ امتى</span>
+            <input class="due" id="dueInput" type="datetime-local" aria-label="وقت بدء التاسك">
+          </div>
+          <div class="chips quickdue" id="quickDue"></div>
+          <div class="due-line" id="dueLine" hidden></div>
+        </div>
         <button class="send" id="assignBtn">اديله التاسك</button>
         <p class="hint">التاسك بيتحفظ في المخزن الحقيقي، واللوحة والموظف بيتحركوا على حالته.</p>
         <div class="chips" id="samples" style="margin:9px 0 0"></div>
@@ -250,6 +311,19 @@
           <span class="src" id="teamHint">دوس على حد تشوف شغله</span>
         </div>
         <ul id="rosterList"></ul>
+      </div>
+
+      <div class="card">
+        <div class="board-head">
+          <h2>أرقام المكتب</h2>
+          <span class="src" id="statsSrc">—</span>
+        </div>
+        <div class="stats four">
+          <div class="stat-box"><b id="stDone">0</b><span>تاسك خلص</span></div>
+          <div class="stat-box"><b id="stWait">0</b><span>في الانتظار</span></div>
+          <div class="stat-box"><b id="stBusy">0</b><span>شغال دلوقتي</span></div>
+          <div class="stat-box"><b id="stToday">0</b><span>خلصوا النهاردة</span></div>
+        </div>
       </div>
 
       <div class="card">
@@ -432,7 +506,7 @@
   }
 
   function stepAgent(a, dt){
-    if(a.state === 'waiting') return;
+    if(a.state === 'waiting' || a.state === 'question') return;
     if(a.state === 'working'){
       if(a.realTask) return;
       if(a.currentTask){
@@ -680,6 +754,22 @@
 
   /* ---------- dynamic drawing ---------- */
   function drawDeskGlow(a){
+    if(a.state === 'question'){
+      const dq = L.desks[TEAM[a.i].desk];
+      const qx = dq.x*CELL, qy = dq.y*CELL;
+      const mx = qx + 3*CELL/2, my = qy + 16;
+      const qd = 0.55 + Math.sin(performance.now()/900)*0.1;
+      const qg = ctx.createRadialGradient(mx, my, 2, mx, my, 64);
+      qg.addColorStop(0, 'rgba(96,165,250,' + (0.2*qd) + ')');
+      qg.addColorStop(1, 'rgba(96,165,250,0)');
+      ctx.fillStyle = qg; ctx.fillRect(mx-72, my-72, 144, 144);
+      ctx.fillStyle = 'rgba(96,165,250,' + (0.34*qd) + ')';
+      roundRect(ctx, mx-22, qy+5, 44, 22, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(8,20,38,.6)';
+      ctx.fillRect(mx-2, qy+10, 4, 8);
+      ctx.fillRect(mx-2, qy+21, 4, 3);
+      return;
+    }
     if(a.state === 'waiting'){
       const d = L.desks[TEAM[a.i].desk];
       const px = d.x*CELL, py = d.y*CELL;
@@ -717,7 +807,7 @@
     const bob = a.moving ? Math.sin(a.phase*2)*1.6 : (a.state==='working' ? Math.sin(performance.now()/300)*0.7 : 0);
     const x = a.x;
     const y = a.y + (a.state==='working' ? 4 : 0) + (a.celebrate ? -Math.abs(Math.sin(performance.now()/150))*3 : 0);
-    const sit = a.state === 'working' || a.state === 'waiting' || (a.state==='done' && a.celebrate);
+    const sit = a.state === 'working' || a.state === 'waiting' || a.state === 'question' || (a.state==='done' && a.celebrate);
     const face = a.dir;
 
     ctx.save();
@@ -827,8 +917,8 @@
     return el;
   });
 
-  const STATE_TEXT = {idle:'فاضي', walk:'ماشي', toDesk:'رايح مكتبه', working:'شغال', waiting:'في الانتظار', done:'خلص'};
-  const STATE_ICON = {idle:'☕', walk:'🚶', toDesk:'🚶', working:'💻', waiting:'⏳', done:'✅'};
+  const STATE_TEXT = {idle:'فاضي', walk:'ماشي', toDesk:'رايح مكتبه', working:'شغال', waiting:'في الانتظار', question:'بيسأل', done:'خلص'};
+  const STATE_ICON = {idle:'☕', walk:'🚶', toDesk:'🚶', working:'💻', waiting:'⏳', question:'❓', done:'✅'};
 
   function updateLabels(){
     agents.forEach((a,idx) => {
@@ -837,6 +927,7 @@
       el.style.top = ((a.y - 40) / H * 100) + '%';
       el.classList.toggle('sel', idx === selected);
       el.classList.toggle('wait', a.state === 'waiting');
+      el.classList.toggle('ask', a.state === 'question');
       el.classList.toggle('work', a.state === 'working');
       el.classList.toggle('done', a.state === 'done');
       const st = el.lastChild;
@@ -865,7 +956,7 @@
     agents.forEach((a,idx) => {
       const li = document.createElement('li');
       li.className = 'agent-row' + (idx === selected ? ' on' : '');
-      const cls = a.state === 'working' ? 'work' : (a.state === 'done' ? 'done' : (a.state === 'waiting' ? 'wait' : ''));
+      const cls = a.state === 'working' ? 'work' : (a.state === 'done' ? 'done' : (a.state === 'waiting' ? 'wait' : (a.state === 'question' ? 'ask' : '')));
       let label = STATE_TEXT[a.state];
       if(a.state === 'working') label = a.realTask ? 'شغال' : ('شغال ' + Math.round(a.progress) + '%');
       const st = agentStats(a);
@@ -894,34 +985,113 @@
 
   const boardSrc = document.getElementById('boardSrc');
 
-  function taskHtml(t, withTime){
+  const RECUR_TEXT = {daily:'كل يوم', weekly:'كل أسبوع'};
+  let openReplyId = null;
+
+  function taskHtml(t, opts){
+    opts = opts || {};
+    const withTime = !!opts.withTime;
     const a = findAgent(t.employee);
-    const badge = {waiting:'في الانتظار', busy:'شغال', done:'خلص'}[t.status] || 'في الانتظار';
-    const badgeCls = t.status === 'waiting' ? 'queued' : (t.status === 'busy' ? 'working' : 'done');
+    const isQ = t.status === 'question';
+    const answered = isQ && !isOpenQuestion(t);
+    const badgeText = answered ? 'اتجاوب' : ({waiting:'في الانتظار', busy:'شغال', done:'خلص', question:'بيسأل'}[t.status] || 'في الانتظار');
+    const badgeCls = answered ? 'done' : ({waiting:'queued', busy:'working', done:'done', question:'question'}[t.status] || 'queued');
+
+    let html = '<div class="tt"><b style="color:' + (a ? a.color : '#8ba1b7') + '">' + escapeHtml(t.employee || '—') +
+        (t.role ? ' <span class="role">' + escapeHtml(t.role) + '</span>' : '') + '</b>' +
+        '<span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">' +
+          (t.priority === 'urgent' ? '<span class="prio">مستعجل</span>' : '') +
+          '<span class="badge ' + badgeCls + '">' + badgeText + '</span>' +
+        '</span></div>' +
+      '<p>' + escapeHtml(t.text) + '</p>';
+
+    const parent = t.kind === 'reply' ? parentOf(t) : null;
+    if(t.kind === 'reply'){
+      const ref = parent ? (parent.text.length > 70 ? parent.text.slice(0, 70) + '…' : parent.text) : 'تاسك قديم';
+      html += '<div class="due-line">↳ رد على: ' + escapeHtml(ref) + '</div>';
+    }
+    if(isFinite(t.dueAt)){
+      const late = t.dueAt < Date.now() && t.status !== 'done';
+      html += '<div class="due-line' + (late ? ' late' : '') + '">⏰ ' + (late ? 'المفروض بدأ ' : 'يبدأ ') + fmtDue(t.dueAt) + '</div>';
+    }
+
+    html += (t.result ? '<div class="res"><b>النتيجة:</b> ' + escapeHtml(t.result) + '</div>' : '');
+
     let meta = '';
     if(withTime && t.status === 'done' && isFinite(t.createdAt) && isFinite(t.updatedAt) && t.updatedAt > t.createdAt){
       meta = '<div class="role" style="margin-top:5px">استغرق ' + fmtDur(t.updatedAt - t.createdAt) + '</div>';
     }
-    return '<div class="tt"><b style="color:' + (a ? a.color : '#8ba1b7') + '">' + escapeHtml(t.employee || '—') +
-        (t.role ? ' <span class="role">' + escapeHtml(t.role) + '</span>' : '') + '</b>' +
-      '<span class="badge ' + badgeCls + '">' + badge + '</span></div>' +
-      '<p>' + escapeHtml(t.text) + '</p>' +
-      (t.result ? '<div class="res"><b>النتيجة:</b> ' + escapeHtml(t.result) + '</div>' : '') +
-      meta;
+    html += meta;
+
+    if(answered){
+      const r = repliesTo(t.id)[0];
+      html += '<div class="ans"><b>ردّك:</b> ' + escapeHtml(r ? r.text : '') + '</div>';
+    }
+
+    if(isQ && !answered){
+      html += '<div class="askbox"><textarea data-ans="' + t.id + '" rows="2" placeholder="اكتب الرد على سؤال ' + escapeHtml(t.employee || '') + '..."></textarea>' +
+        '<div class="row"><button type="button" data-send="' + t.id + '">ابعت الرد</button></div></div>';
+    }
+
+    const marks = (t.recurrence ? '<span class="badge">↻ ' + (RECUR_TEXT[t.recurrence] || '') + '</span>' : '');
+    if(t.status === 'done' && openReplyId === t.id){
+      html += '<div class="askbox"><textarea data-ans="' + t.id + '" rows="2" placeholder="اكتب اللي عايز يتعدل..."></textarea>' +
+        '<div class="row"><button type="button" data-send="' + t.id + '">ابعت للموظف</button>' +
+        '<button type="button" class="tbtn" data-cancel="' + t.id + '">إلغاء</button></div></div>';
+    } else if(marks || t.status === 'done'){
+      html += '<div class="foot-row">' + marks +
+        (t.status === 'done' ? '<button type="button" class="tbtn" data-reply="' + t.id + '">رد</button>' : '') +
+        '</div>';
+    }
+    return html;
   }
 
-  function taskLi(t, withTime){
+  function taskLi(t, opts){
     const li = document.createElement('li');
-    li.className = 'task';
-    li.innerHTML = taskHtml(t, withTime);
+    li.className = 'task' + (t.priority === 'urgent' ? ' urgent' : '') + (t.status === 'question' ? ' q' : '');
+    li.innerHTML = taskHtml(t, opts);
     return li;
   }
 
   const RECENT_DONE = 3;
   let archiveOpen = false;
 
+  function grabDrafts(){
+    const out = {}; let focused = null, caret = 0;
+    document.querySelectorAll('textarea[data-ans]').forEach(el => { out[el.getAttribute('data-ans')] = el.value; });
+    const af = document.activeElement;
+    if(af && af.tagName === 'TEXTAREA' && af.getAttribute('data-ans')){
+      focused = af.getAttribute('data-ans');
+      try { caret = af.selectionStart; } catch(e){}
+    }
+    return {out: out, focused: focused, caret: caret};
+  }
+  function applyDrafts(d){
+    if(!d) return;
+    document.querySelectorAll('textarea[data-ans]').forEach(el => {
+      const id = el.getAttribute('data-ans');
+      if(d.out[id] != null && el.value !== d.out[id]) el.value = d.out[id];
+      if(d.focused === id){ try { el.focus(); el.setSelectionRange(d.caret, d.caret); } catch(e){} }
+    });
+  }
+
+  function renderStats(){
+    const done = realTasks.filter(t => t.status === 'done');
+    const today = cairoDayKey(Date.now());
+    const todayDone = done.filter(t => isFinite(t.updatedAt) && cairoDayKey(t.updatedAt) === today).length;
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set('stDone', done.length);
+    set('stWait', realTasks.filter(t => t.status === 'waiting').length);
+    set('stBusy', realTasks.filter(t => t.status === 'busy').length);
+    set('stToday', todayDone);
+    const s = document.getElementById('statsSrc');
+    if(s){ s.textContent = lastSync ? ('لايف · ' + fmtTime(lastSync)) : 'مش متوصل'; s.classList.toggle('live', !!lastSync); }
+  }
+
   function renderBoard(){
+    const draft = grabDrafts();
     const tools = document.getElementById('boardTools');
+    renderStats();
     if(!realTasks.length){
       boardSrc.textContent = lastSync ? ('لايف · ' + fmtTime(lastSync)) : 'مش متوصل';
       boardSrc.classList.toggle('live', !!lastSync);
@@ -929,22 +1099,31 @@
         (lastSync ? 'مفيش تاسكات لسه. اكتب واحد من فوق.' : 'مش قادر أوصل للمخزن — بحاول تاني.') +
         '</li>';
       if(tools) tools.hidden = true;
+      applyDrafts(draft);
       return;
     }
     boardSrc.textContent = lastSync ? ('لايف · ' + fmtTime(lastSync)) : 'لايف';
     boardSrc.classList.add('live');
     boardEl.innerHTML = '';
 
-    const active = realTasks.filter(t => t.status !== 'done');
-    const done = realTasks.filter(t => t.status === 'done')
-      .slice().sort((x,y) => (y.updatedAt || 0) - (x.updatedAt || 0));
+    const questions = byPrio(realTasks.filter(t => isOpenQuestion(t)));
+    const busy = byPrio(realTasks.filter(t => t.status === 'busy'));
+    const waiting = byPrio(realTasks.filter(t => t.status === 'waiting'));
+    const done = byPrio(realTasks.filter(t => t.status === 'done')
+      .slice().sort((x,y) => (y.updatedAt || 0) - (x.updatedAt || 0)));
     const recent = done.slice(0, RECENT_DONE);
     const older = done.slice(RECENT_DONE);
-    const busy = active.filter(t => t.status === 'busy');
-    const waiting = active.filter(t => t.status === 'waiting')
-      .slice().sort((x,y) => (x.createdAt || 0) - (y.createdAt || 0));
 
-    busy.concat(waiting, recent).forEach(t => boardEl.appendChild(taskLi(t)));
+    if(questions.length){
+      const qd = document.createElement('li');
+      qd.className = 'divider';
+      qd.textContent = 'محتاج رد منك · ' + questions.length;
+      boardEl.appendChild(qd);
+      questions.forEach(t => boardEl.appendChild(taskLi(t)));
+    }
+    busy.forEach(t => boardEl.appendChild(taskLi(t)));
+    waiting.forEach(t => boardEl.appendChild(taskLi(t)));
+    recent.forEach(t => boardEl.appendChild(taskLi(t)));
 
     if(tools){
       tools.hidden = older.length === 0;
@@ -960,8 +1139,9 @@
       d.className = 'divider';
       d.textContent = 'أرشيف · ' + older.length + ' تاسك خلص';
       boardEl.appendChild(d);
-      older.forEach(t => boardEl.appendChild(taskLi(t, true)));
+      older.forEach(t => boardEl.appendChild(taskLi(t, {withTime:true})));
     }
+    applyDrafts(draft);
   }
 
   function updateProgressBars(){
@@ -991,6 +1171,62 @@
     if(min < 60) return Math.round(min) + ' دقيقة';
     const h = Math.floor(min/60), r = Math.round(min % 60);
     return r ? (h + ' س و ' + r + ' د') : (h + ' ساعة');
+  }
+
+  /* ---------- v3: urgency, due times, questions, replies ---------- */
+  const CAIRO = 'Africa/Cairo';
+  const WEEKDAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+  function cairoDayKey(ms){
+    return new Intl.DateTimeFormat('en-CA', {timeZone:CAIRO, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(ms));
+  }
+  function cairoOffsetMin(utcMs){
+    const p = {};
+    new Intl.DateTimeFormat('en-US', {timeZone:CAIRO, hour12:false, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit'})
+      .formatToParts(new Date(utcMs)).forEach(x => { p[x.type] = x.value; });
+    const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+    return Math.round((asUTC - utcMs) / 60000);
+  }
+  // a wall-clock value from the date picker, read as Cairo time, written as ISO with its offset
+  function cairoISO(wall){
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(wall || ''));
+    if(!m) return null;
+    const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    let off = cairoOffsetMin(guess);
+    const off2 = cairoOffsetMin(guess - off*60000);
+    if(off2 !== off) off = off2;
+    const sign = off >= 0 ? '+' : '-';
+    const ao = Math.abs(off);
+    const p2 = n => String(n).padStart(2, '0');
+    return m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00' + sign + p2(Math.floor(ao/60)) + ':' + p2(ao%60);
+  }
+  function fmtDue(ms){
+    if(!isFinite(ms)) return '';
+    const now = Date.now();
+    const k = cairoDayKey(ms);
+    let day = '';
+    if(k === cairoDayKey(now)) day = 'النهاردة';
+    else if(k === cairoDayKey(now + 864e5)) day = 'بكرة';
+    else if(k === cairoDayKey(now + 2*864e5)) day = 'بعد بكرة';
+    else {
+      const wd = new Intl.DateTimeFormat('en-US', {timeZone:CAIRO, weekday:'short'}).format(new Date(ms));
+      const idx = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(wd);
+      day = idx >= 0 ? WEEKDAYS[idx] : '';
+    }
+    const time = new Intl.DateTimeFormat('en-GB', {timeZone:CAIRO, hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date(ms));
+    return (day ? day + ' ' : '') + time;
+  }
+  function byPrio(list){
+    return list.slice().sort((x,y) => (x.priority === 'urgent' ? 0 : 1) - (y.priority === 'urgent' ? 0 : 1));
+  }
+  function repliesTo(id){
+    return realTasks.filter(r => r.kind === 'reply' && r.parentId === id);
+  }
+  function isOpenQuestion(t){
+    return t.status === 'question' && repliesTo(t.id).length === 0;
+  }
+  function parentOf(t){
+    return t.parentId ? (realTasks.find(p => p.id === t.parentId) || null) : null;
   }
 
   function agentStats(a){
@@ -1101,14 +1337,17 @@
   }
   function renderSheet(){
     if(sheetAgent == null) return;
+    const draft = grabDrafts();
     const a = agents[sheetAgent];
     const st = agentStats(a);
     const mine = realTasks.filter(t => findAgent(t.employee || t.role) === a);
-    const act = mine.filter(t => t.status !== 'done');
-    const dn = mine.filter(t => t.status === 'done')
-      .slice().sort((x,y) => (y.updatedAt || 0) - (x.updatedAt || 0));
+    const act = byPrio(mine.filter(t => t.status === 'waiting' || t.status === 'busy'));
+    const qs = byPrio(mine.filter(t => t.status === 'question'));
+    const dn = byPrio(mine.filter(t => t.status === 'done')
+      .slice().sort((x,y) => (y.updatedAt || 0) - (x.updatedAt || 0)));
     const now = a.state === 'working' ? 'شغال دلوقتي'
-      : (a.state === 'waiting' ? 'قاعد مستني تاسك' : (a.state === 'done' ? 'لسه مخلص' : 'فاضي'));
+      : (a.state === 'question' ? 'بيسأل ومستني ردك'
+      : (a.state === 'waiting' ? 'قاعد مستني تاسك' : (a.state === 'done' ? 'لسه مخلص' : 'فاضي')));
 
     let html =
       '<div class="sheet-head">' +
@@ -1122,19 +1361,25 @@
       '</div>' +
       '<div class="toolbar"><button class="tbtn on" id="sheetAssign" type="button">اديله تاسك جديد</button></div>';
 
+    const cardCls = t => 'task' + (t.priority === 'urgent' ? ' urgent' : '') + (t.status === 'question' ? ' q' : '');
     if(!mine.length){
       html += '<p class="empty">مفيش تاسكات لسه لـ ' + a.name + '.</p>';
     } else {
+      if(qs.length){
+        html += '<div class="divider">أسئلة · ' + qs.length + '</div>';
+        qs.forEach(t => { html += '<div class="' + cardCls(t) + '">' + taskHtml(t, {withTime:true}) + '</div>'; });
+      }
       if(act.length){
         html += '<div class="divider">شغله دلوقتي · ' + act.length + '</div>';
-        act.forEach(t => { html += '<div class="task">' + taskHtml(t, true) + '</div>'; });
+        act.forEach(t => { html += '<div class="' + cardCls(t) + '">' + taskHtml(t, {withTime:true}) + '</div>'; });
       }
       if(dn.length){
         html += '<div class="divider">خلص · ' + dn.length + '</div>';
-        dn.forEach(t => { html += '<div class="task">' + taskHtml(t, true) + '</div>'; });
+        dn.forEach(t => { html += '<div class="' + cardCls(t) + '">' + taskHtml(t, {withTime:true}) + '</div>'; });
       }
     }
     sheetEl.innerHTML = html;
+    applyDrafts(draft);
 
     const c = document.getElementById('sheetClose');
     if(c) c.onclick = closeSheet;
@@ -1169,12 +1414,15 @@
     listKey: 'tasks',
     fields: {
       id: 'id', employee: 'employee', role: 'role', task: 'task',
-      status: 'status', result: 'result', created: 'created_at', updated: 'updated_at'
+      status: 'status', result: 'result', created: 'created_at', updated: 'updated_at',
+      due: 'due_at', priority: 'priority', recurrence: 'recurrence',
+      parent: 'parent_id', kind: 'kind'
     },
     status: {
       waiting: ['waiting', 'pending', 'queued', 'todo', 'في الانتظار'],
       busy:    ['busy', 'working', 'in_progress', 'in-progress', 'active', 'شغال'],
-      done:    ['done', 'complete', 'completed', 'finished', 'خلص']
+      done:    ['done', 'complete', 'completed', 'finished', 'خلص'],
+      question:['question', 'ask', 'asking', 'سؤال', 'بيسأل']
     }
   };
 
@@ -1209,6 +1457,9 @@
     if(!text) return null;
     const result = String(pick(raw, 'result') || '').trim();
     const id = pick(raw, 'id');
+    const due = pick(raw, 'due');
+    const prio = String(pick(raw, 'priority') || '').toLowerCase().trim();
+    const rec = String(pick(raw, 'recurrence') || '').toLowerCase().trim();
     return {
       id: String(id !== '' && id != null ? id : ('r' + i)),
       employee: String(pick(raw, 'employee') || '').trim(),
@@ -1217,7 +1468,12 @@
       status: normStatus(pick(raw, 'status')),
       result: result,
       createdAt: Date.parse(pick(raw, 'created')),
-      updatedAt: Date.parse(pick(raw, 'updated'))
+      updatedAt: Date.parse(pick(raw, 'updated')),
+      dueAt: due ? Date.parse(due) : NaN,
+      priority: prio === 'urgent' ? 'urgent' : 'normal',
+      recurrence: (rec === 'daily' || rec === 'weekly') ? rec : '',
+      parentId: String(pick(raw, 'parent') || '').trim(),
+      kind: String(pick(raw, 'kind') || 'task').toLowerCase().trim() === 'reply' ? 'reply' : 'task'
     };
   }
 
@@ -1241,10 +1497,12 @@
   }
 
   // a waiting task: walk to your own desk and sit there, clearly queued
-  function parkAtDesk(a){
-    if(a.state === 'waiting' || a.state === 'toDesk' || a.state === 'done') return;
+  function parkAtDesk(a, st){
+    st = st || 'waiting';
+    if(a.state === st) return;
+    if(a.state === 'toDesk' || a.state === 'done' || a.state === 'working') return;
     a.path = findPath(a.cell, a.seat) || [];
-    a.onArrive = function(){ a.state = 'waiting'; a.moving = false; };
+    a.onArrive = function(){ a.state = st; a.moving = false; };
     a.state = 'toDesk';
     if(!a.path.length) a.onArrive();
   }
@@ -1258,10 +1516,12 @@
   function applyReal(list){
     realTasks = list;
     realMode = list.length > 0;
+    const answered = new Set(list.filter(t => t.kind === 'reply' && t.parentId).map(t => t.parentId));
     agents.forEach(a => {
       const mine = list.filter(t => findAgent(t.employee || t.role) === a);
       a.pendingCount = mine.filter(t => t.status === 'waiting').length;
       const working = mine.find(t => t.status === 'busy');
+      const asking = mine.find(t => t.status === 'question' && !answered.has(t.id));
       const prev = a.realTask;
       if(working){
         if(!prev || prev.id !== working.id) startRealWork(a, working);
@@ -1270,8 +1530,9 @@
           const becameDone = mine.some(t => t.id === prev.id && t.status === 'done');
           endRealWork(a, becameDone);
         }
-        if(a.pendingCount > 0) parkAtDesk(a);
-        else if(a.state === 'waiting'){ a.state = 'idle'; a.wait = 0.6; }
+        if(asking) parkAtDesk(a, 'question');
+        else if(a.pendingCount > 0) parkAtDesk(a, 'waiting');
+        else if(a.state === 'waiting' || a.state === 'question'){ a.state = 'idle'; a.wait = 0.6; }
       }
     });
   }
@@ -1296,13 +1557,37 @@
       });
   }
 
-  function createTask(text, agent){
+  function createTask(text, agent, opts){
     if(!DATA.writeUrl) return Promise.resolve({ok:false, local:true});
+    opts = opts || {};
     const body = {};
     body[DATA.fields.employee] = agent.name;
     body[DATA.fields.role] = agent.role;
     body[DATA.fields.task] = text;
     body[DATA.fields.status] = 'waiting';
+    body[DATA.fields.kind] = 'task';
+    body[DATA.fields.priority] = opts.priority === 'urgent' ? 'urgent' : 'normal';
+    body[DATA.fields.recurrence] = opts.recurrence || null;
+    if(opts.due) body[DATA.fields.due] = opts.due;
+    return fetch(DATA.writeUrl, {
+      method: 'POST',
+      headers: Object.assign({'Content-Type':'application/json'}, DATA.writeHeaders),
+      body: JSON.stringify(body)
+    }).then(r => ({ok: r.ok, local: false})).catch(() => ({ok: false, local: false}));
+  }
+
+  // a reply hangs off the task it belongs to, so the whole story stays in one thread
+  function createReply(parent, text){
+    if(!DATA.writeUrl) return Promise.resolve({ok:false, local:true});
+    const body = {};
+    body[DATA.fields.employee] = parent.employee || null;
+    body[DATA.fields.role] = parent.role || null;
+    body[DATA.fields.task] = text;
+    body[DATA.fields.status] = 'waiting';
+    body[DATA.fields.kind] = 'reply';
+    body[DATA.fields.parent] = parent.id;
+    body[DATA.fields.priority] = 'normal';
+    body[DATA.fields.recurrence] = null;
     return fetch(DATA.writeUrl, {
       method: 'POST',
       headers: Object.assign({'Content-Type':'application/json'}, DATA.writeHeaders),
@@ -1312,18 +1597,95 @@
 
   /* ---------- assigning ---------- */
   const input = document.getElementById('taskText');
+  let prioVal = 'normal', recVal = '', dueISO = null;
+
+  const prioSeg = document.getElementById('prioSeg');
+  const recSeg = document.getElementById('recSeg');
+  const dueInput = document.getElementById('dueInput');
+  const dueLine = document.getElementById('dueLine');
+
+  function paintSeg(seg, picked){
+    Array.prototype.forEach.call(seg.children, b => {
+      const on = b === picked;
+      b.classList.toggle('on', on);
+      b.classList.toggle('hot', on && b.getAttribute('data-v') === 'urgent');
+    });
+  }
+
+  prioSeg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if(!b) return;
+    prioVal = b.getAttribute('data-v');
+    paintSeg(prioSeg, b);
+  });
+  recSeg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if(!b) return;
+    recVal = b.getAttribute('data-v');
+    paintSeg(recSeg, b);
+  });
+
+  function cairoParts(ms){
+    const p = {};
+    new Intl.DateTimeFormat('en-CA', {timeZone:CAIRO, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false})
+      .formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+    if(p.hour === '24') p.hour = '00';
+    return p;
+  }
+  function wallAt(dayOffset, hh, mm){
+    const p = cairoParts(Date.now());
+    const base = new Date(Date.UTC(+p.year, +p.month - 1, +p.day) + dayOffset*864e5);
+    const z = n => String(n).padStart(2, '0');
+    return base.getUTCFullYear() + '-' + z(base.getUTCMonth()+1) + '-' + z(base.getUTCDate()) + 'T' + z(hh) + ':' + z(mm);
+  }
+
+  function paintDue(){
+    const wall = dueInput.value;
+    dueISO = wall ? cairoISO(wall) : null;
+    const ms = dueISO ? Date.parse(dueISO) : NaN;
+    if(!isFinite(ms)){ dueISO = null; dueLine.hidden = true; dueLine.textContent = ''; return; }
+    dueLine.hidden = false;
+    dueLine.className = 'due-line' + (ms < Date.now() ? ' late' : '');
+    dueLine.textContent = (ms < Date.now() ? '⏰ الوقت ده فات: ' : '⏰ هيبدأ: ') + fmtDue(ms);
+  }
+  dueInput.addEventListener('input', paintDue);
+  dueInput.addEventListener('change', paintDue);
+
+  const quickEl = document.getElementById('quickDue');
+  [
+    {t:'بكرة ٩ الصبح', wall: () => wallAt(1, 9, 0)},
+    {t:'بعد ساعة', wall: () => { const p = cairoParts(Date.now() + 3600e3); return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute; }},
+    {t:'مسح الوقت', wall: () => ''}
+  ].forEach(q => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip sample';
+    b.textContent = q.t;
+    b.onclick = () => { dueInput.value = q.wall(); paintDue(); };
+    quickEl.appendChild(b);
+  });
+
   document.getElementById('assignBtn').onclick = () => {
     const text = input.value.trim();
     if(!text){ input.focus(); toast('اكتب التاسك الأول'); return; }
     const agent = agents[selected];
     const btn = document.getElementById('assignBtn');
     btn.disabled = true;
-    createTask(text, agent).then(res => {
+    createTask(text, agent, {priority: prioVal, recurrence: recVal, due: dueISO}).then(res => {
       btn.disabled = false;
       if(res.ok){
         input.value = '';
         input.blur();
-        toast('التاسك اتحفظ لـ ' + agent.name);
+        let msg = 'التاسك اتحفظ لـ ' + agent.name;
+        if(prioVal === 'urgent') msg += ' · مستعجل';
+        if(dueISO) msg += ' · ' + fmtDue(Date.parse(dueISO));
+        if(recVal) msg += ' · ' + RECUR_TEXT[recVal];
+        toast(msg);
+        prioVal = 'normal'; recVal = ''; dueISO = null;
+        dueInput.value = '';
+        dueLine.hidden = true; dueLine.textContent = '';
+        paintSeg(prioSeg, prioSeg.querySelector('button[data-v="normal"]'));
+        paintSeg(recSeg, recSeg.querySelector('button[data-v=""]'));
         syncTasks();
       } else if(res.local){
         toast('الصفحة مش متوصلة بمخزن — مفيش حاجة اتحفظت');
@@ -1332,6 +1694,38 @@
       }
     });
   };
+
+  /* ---------- answering a question, replying to a finished task ---------- */
+  function sendAnswer(id, btn){
+    const parent = realTasks.find(x => x.id === id);
+    if(!parent) return;
+    const box = (btn && btn.closest('.askbox')) ? btn.closest('.askbox').querySelector('textarea')
+      : document.querySelector('textarea[data-ans="' + id + '"]');
+    const text = box ? box.value.trim() : '';
+    if(!text){ if(box) box.focus(); toast('اكتب الرد الأول'); return; }
+    if(btn) btn.disabled = true;
+    createReply(parent, text).then(res => {
+      if(btn) btn.disabled = false;
+      if(res.ok){
+        openReplyId = null;
+        toast('الرد راح لـ ' + (parent.employee || 'الموظف'));
+        syncTasks();
+      } else {
+        toast('مقدرتش أبعت الرد — جرّب تاني');
+      }
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if(!t || !t.closest) return;
+    const rep = t.closest('[data-reply]');
+    if(rep){ openReplyId = rep.getAttribute('data-reply'); renderBoard(); if(sheetAgent != null) renderSheet(); return; }
+    const can = t.closest('[data-cancel]');
+    if(can){ openReplyId = null; renderBoard(); if(sheetAgent != null) renderSheet(); return; }
+    const snd = t.closest('[data-send]');
+    if(snd){ sendAnswer(snd.getAttribute('data-send'), snd); return; }
+  });
 
   input.addEventListener('keydown', e => {
     if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) document.getElementById('assignBtn').click();
