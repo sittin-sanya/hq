@@ -197,7 +197,7 @@
         <div class="chips" id="agentChips"></div>
         <textarea id="taskText" rows="2" placeholder="اكتب التاسك... مثلاً: راجع أوردرات النهاردة"></textarea>
         <button class="send" id="assignBtn">اديله التاسك</button>
-        <p class="hint">هيفتح واتساب برسالة جاهزة فيها اسم الموظف وشغله. ابعتاها من عندك، والتاسك يظهر على اللوحة.</p>
+        <p class="hint">اكتب التاسك واختار مين يشتغله. الصفحة لسه مش متوصلة بمخزن حقيقي، فالتاسك دلوقتي بيشتغل كعرض على الصفحة بس.</p>
         <div class="chips" id="samples" style="margin:9px 0 0"></div>
       </div>
 
@@ -852,8 +852,8 @@
         const a = findAgent(t.employee);
         const li = document.createElement('li');
         li.className = 'task';
-        const badge = {pending:'في الانتظار', working:'شغال', done:'خلص'}[t.status] || 'في الانتظار';
-        const badgeCls = t.status === 'pending' ? 'queued' : t.status;
+        const badge = {waiting:'في الانتظار', busy:'شغال', done:'خلص'}[t.status] || 'في الانتظار';
+        const badgeCls = t.status === 'waiting' ? 'queued' : (t.status === 'busy' ? 'working' : 'done');
         li.innerHTML =
           '<div class="tt"><b style="color:' + (a ? a.color : '#8ba1b7') + '">' + escapeHtml(t.employee || '—') +
             (t.role ? ' <span class="role">' + escapeHtml(t.role) + '</span>' : '') + '</b>' +
@@ -888,8 +888,35 @@
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  /* ---------- real tasks: tasks.json in the repo ---------- */
-  const WA_NUMBER = '201556591701';
+  /* ---------- data layer: endpoint + field names in one place ---------- */
+  const DATA = {
+    // Read: a static tasks.json today, a Supabase REST URL later, e.g.
+    //   https://<project>.supabase.co/rest/v1/tasks?select=*&order=created_at.desc
+    readUrl: 'tasks.json',
+    readHeaders: {},
+    // Write: null = no backend yet (the page falls back to the local demo).
+    //   https://<project>.supabase.co/rest/v1/tasks   (POST)
+    writeUrl: null,
+    writeHeaders: {},
+    pollMs: 20000,
+    listKey: 'tasks',
+    fields: {
+      id: 'id', employee: 'employee', role: 'role', task: 'task',
+      status: 'status', result: 'result', created: 'created_at', updated: 'updated_at'
+    },
+    status: {
+      waiting: ['waiting', 'pending', 'queued', 'todo', 'في الانتظار'],
+      busy:    ['busy', 'working', 'in_progress', 'in-progress', 'active', 'شغال'],
+      done:    ['done', 'complete', 'completed', 'finished', 'خلص']
+    }
+  };
+
+  // testing hook: ?src=<url> reads tasks from somewhere else for one load
+  try {
+    const qs = new URLSearchParams(location.search);
+    if(qs.get('src')) DATA.readUrl = qs.get('src');
+  } catch(e){}
+
   let realMode = false;
   let realTasks = [];
   let lastSync = null;
@@ -898,25 +925,30 @@
     return d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
   }
 
-  function normStatus(s){
-    const v = String(s || '').toLowerCase().trim();
-    if(['done','complete','completed','finished','خلص','تم','منتهي'].indexOf(v) >= 0) return 'done';
-    if(['working','in_progress','in-progress','busy','active','شغال','جاري'].indexOf(v) >= 0) return 'working';
-    return 'pending';
+  function pick(row, key){
+    const f = DATA.fields[key] || key;
+    return row && row[f] != null ? row[f] : '';
+  }
+
+  function normStatus(v){
+    const s = String(v || '').toLowerCase().trim();
+    for(const k in DATA.status) if(DATA.status[k].indexOf(s) >= 0) return k;
+    return 'waiting';
   }
 
   function normTask(raw, i){
     if(!raw || typeof raw !== 'object') return null;
-    const text = String(raw.task || raw.text || raw.title || raw.request || '').trim();
+    const text = String(pick(raw, 'task') || '').trim();
     if(!text) return null;
-    const result = raw.result || raw.outcome || raw.done_text || '';
+    const result = String(pick(raw, 'result') || '').trim();
+    const id = pick(raw, 'id');
     return {
-      id: String(raw.id != null ? raw.id : ('r' + i)),
-      employee: String(raw.employee || raw.agent || raw.assignee || raw.name || '').trim(),
-      role: String(raw.role || '').trim(),
+      id: String(id !== '' && id != null ? id : ('r' + i)),
+      employee: String(pick(raw, 'employee') || '').trim(),
+      role: String(pick(raw, 'role') || '').trim(),
       text: text,
-      status: normStatus(raw.status || raw.state),
-      result: result ? String(result).trim() : ''
+      status: normStatus(pick(raw, 'status')),
+      result: result
     };
   }
 
@@ -948,13 +980,9 @@
     realTasks = list;
     realMode = list.length > 0;
     agents.forEach(a => {
-      const mine = list.filter(t => {
-        const who = t.employee || t.role;
-        const m = findAgent(who);
-        return m === a;
-      });
-      a.pendingCount = mine.filter(t => t.status === 'pending').length;
-      const working = mine.find(t => t.status === 'working');
+      const mine = list.filter(t => findAgent(t.employee || t.role) === a);
+      a.pendingCount = mine.filter(t => t.status === 'waiting').length;
+      const working = mine.find(t => t.status === 'busy');
       const prev = a.realTask;
       if(working){
         if(!prev || prev.id !== working.id) startRealWork(a, working);
@@ -965,17 +993,36 @@
     });
   }
 
-  function syncTasks(){
-    fetch('tasks.json?t=' + Date.now(), {cache:'no-store'})
+  function readTasks(){
+    const sep = DATA.readUrl.indexOf('?') >= 0 ? '&' : '?';
+    return fetch(DATA.readUrl + sep + 't=' + Date.now(), {cache:'no-store', headers: DATA.readHeaders})
       .then(r => { if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(data => {
-        const raw = Array.isArray(data) ? data : (data && Array.isArray(data.tasks) ? data.tasks : []);
-        const list = raw.map(normTask).filter(Boolean);
-        applyReal(list);
-        lastSync = new Date();
-      })
+        const raw = Array.isArray(data) ? data
+          : (data && Array.isArray(data[DATA.listKey]) ? data[DATA.listKey] : []);
+        return raw.map(normTask).filter(Boolean);
+      });
+  }
+
+  function syncTasks(){
+    readTasks()
+      .then(list => { applyReal(list); lastSync = new Date(); })
       .catch(() => { applyReal([]); })
       .then(() => { renderBoard(); renderRoster(); });
+  }
+
+  function createTask(text, agent){
+    if(!DATA.writeUrl) return Promise.resolve({ok:false, local:true});
+    const body = {};
+    body[DATA.fields.employee] = agent.name;
+    body[DATA.fields.role] = agent.role;
+    body[DATA.fields.task] = text;
+    body[DATA.fields.status] = 'waiting';
+    return fetch(DATA.writeUrl, {
+      method: 'POST',
+      headers: Object.assign({'Content-Type':'application/json'}, DATA.writeHeaders),
+      body: JSON.stringify(body)
+    }).then(r => ({ok: r.ok, local: false})).catch(() => ({ok: false, local: false}));
   }
 
   /* ---------- assigning ---------- */
@@ -991,28 +1038,20 @@
     toast('التاسك اتبعت لـ ' + a.name + ' — شوفه بيمشي لمكتبه');
   }
 
-  function waLink(text, agent){
-    const msg = 'تاسك من المقر لـ ' + agent.name + ' — ' + agent.role + ':\n' + text;
-    return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg);
-  }
-
   const input = document.getElementById('taskText');
   document.getElementById('assignBtn').onclick = () => {
     const text = input.value.trim();
     if(!text){ input.focus(); toast('اكتب التاسك الأول'); return; }
     const agent = agents[selected];
-    const url = waLink(text, agent);
-    const link = document.createElement('a');
-    link.href = url; link.target = '_blank'; link.rel = 'noopener';
-    document.body.appendChild(link); link.click(); link.remove();
-    if(realMode){
-      toast('فتحت واتساب لـ ' + agent.name + ' — ابعت الرسالة وهتلاقي التاسك على اللوحة');
-    } else {
-      assignDemo(text, selected);
-    }
+    createTask(text, agent).then(res => {
+      if(res.ok){ toast('التاسك اتحفظ لـ ' + agent.name + ' — هيتنفذ وهيتحدّث هنا'); syncTasks(); }
+      else if(res.local){ assignDemo(text, selected); }
+      else { toast('مقدرتش أبعت التاسك — جرّب تاني'); }
+    });
     input.value = '';
     input.blur();
   };
+
   input.addEventListener('keydown', e => {
     if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) document.getElementById('assignBtn').click();
   });
